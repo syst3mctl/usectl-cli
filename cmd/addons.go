@@ -146,6 +146,7 @@ var (
 	addonAddVersion    string
 	addonAddRawConfig  string
 	addonAddBackup     string
+	addonAddGroup      string
 )
 
 var addonsAddCmd = &cobra.Command{
@@ -216,6 +217,9 @@ prefixed by the upper-cased name (DATABASE_URL → ANALYTICS_DATABASE_URL).`,
 		if addonAddSharedFrom != "" {
 			req.SharedFrom = &addonAddSharedFrom
 		}
+		if req.GroupID, _, err = createGroup(client, machineID, addonAddGroup); err != nil {
+			return err
+		}
 
 		// Build dedicated_config from --size/--version/--config flags.
 		dedicated := map[string]interface{}{}
@@ -252,6 +256,7 @@ prefixed by the upper-cased name (DATABASE_URL → ANALYTICS_DATABASE_URL).`,
 			return output.JSON(addon)
 		}
 		fmt.Printf("✓ Addon %s (%s, %s) status=%s\n", addon.AddonType, addon.Name, addon.Mode, addon.Status)
+		fmt.Printf("  Group: %s\n", podGroupName(client, machineID, addon.GroupID))
 		if addon.Status == "provisioning" {
 			fmt.Println("  Provisioning in the background; check `usectl addons list` for status.")
 		}
@@ -514,6 +519,7 @@ func init() {
 	addonsAddCmd.Flags().StringVar(&addonAddVersion, "version", "", "Addon version override (dedicated mode)")
 	addonsAddCmd.Flags().StringVar(&addonAddRawConfig, "config", "", "Raw JSON merged into dedicated_config")
 	addonsAddCmd.Flags().StringVar(&addonAddBackup, "backup-schedule", "", "Automated backup cron, 5 fields (dedicated database only)")
+	addonsAddCmd.Flags().StringVar(&addonAddGroup, "group", "", "Machine group to create the addon in; 'none' = ungrouped (default: the machine's 'master' group)")
 	addonsAddCmd.Flags().BoolVarP(&assumeYes, "yes", "y", false, "Do not prompt; fail instead if a required value is missing")
 	addonsRemoveCmd.Flags().BoolVarP(&assumeYes, "yes", "y", false, "Remove without the confirmation prompt")
 	addonsRemoveCmd.Flags().BoolVar(&addonsRemoveSkipBackup, "skip-final-backup", false, "Delete a dedicated database without taking a final backup first")

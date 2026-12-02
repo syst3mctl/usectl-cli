@@ -47,6 +47,7 @@ var (
 	podCreateAllAddons  bool
 	podCreateAutoDeploy bool
 	podCreateInstallID  int64
+	podCreateGroup      string
 )
 
 var podsCreateCmd = &cobra.Command{
@@ -285,8 +286,15 @@ Run with no flags on a terminal to be prompted for each value.`,
 			}
 		}
 
+		groupID, groupLabel, gErr := createGroup(client, machineID, podCreateGroup)
+		if gErr != nil {
+			return gErr
+		}
+		req.GroupID = groupID
+
 		if interactive() {
 			fmt.Printf("\n  %-12s %s\n", "Name", name)
+			fmt.Printf("  %-12s %s\n", "Group", groupLabel)
 			if podCreateImage != "" {
 				fmt.Printf("  %-12s image  %s\n", "Source", podCreateImage)
 			} else {
@@ -337,6 +345,7 @@ Run with no flags on a terminal to be prompted for each value.`,
 			return output.JSON(app)
 		}
 		fmt.Printf("✓ Pod created: %s (%s)\n", app.Name, app.ID)
+		fmt.Printf("  Group      %s\n", podGroupName(client, machineID, app.GroupID))
 		if podCreateKind == "web" {
 			if podCreateDomain != "" {
 				fmt.Printf("  URL        https://%s\n", expandDomain(podCreateDomain))
@@ -385,6 +394,7 @@ func init() {
 	f.BoolVar(&podCreateAllAddons, "all-addons", false, "Attach every addon in the machine")
 	f.BoolVar(&podCreateAutoDeploy, "auto-deploy", false, "Deploy automatically on push (repo source only)")
 	f.Int64Var(&podCreateInstallID, "installation-id", 0, "GitHub App installation ID (repo source only)")
+	f.StringVar(&podCreateGroup, "group", "", "Machine group to create the pod in; 'none' = ungrouped (default: the machine's 'master' group)")
 	f.BoolVarP(&assumeYes, "yes", "y", false, "Do not prompt; fail instead if a required value is missing")
 	podsDeleteCmd.Flags().BoolVarP(&assumeYes, "yes", "y", false, "Skip the delete confirmation")
 }

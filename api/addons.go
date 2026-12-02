@@ -72,6 +72,9 @@ type AddProjectAddonRequest struct {
 	SharedFrom      *string         `json:"shared_from,omitempty"`
 	Replicas        int             `json:"replicas,omitempty"`
 	DedicatedConfig json.RawMessage `json:"dedicated_config,omitempty"`
+	// GroupID (mig 055): nil → the machine's default group ("master");
+	// the all-zero UUID → explicitly ungrouped.
+	GroupID *string `json:"group_id,omitempty"`
 }
 
 func (c *Client) AddonCatalog() ([]AddonCatalogEntry, error) {

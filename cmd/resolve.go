@@ -177,3 +177,31 @@ func resolveGroup(client *api.Client, machineID, ref string) (string, error) {
 	}
 	return "", fmt.Errorf("no group named %q in this machine — have: %s", ref, strings.Join(names, ", "))
 }
+
+// defaultGroupName is the group every machine created since API v2026-12
+// gets; the API puts a new pod or addon there when no group is given.
+const defaultGroupName = "master"
+
+// createGroup resolves a --group flag for pods create / addons add. An empty
+// flag sends no group_id, so the API picks the machine's default ("master",
+// or ungrouped on older machines). The label says where it will land.
+func createGroup(client *api.Client, machineID, flag string) (*string, string, error) {
+	if strings.TrimSpace(flag) == "" {
+		if groups, err := client.ListProjectGroups(machineID); err == nil {
+			for _, g := range groups {
+				if g.Name == defaultGroupName {
+					return nil, defaultGroupName, nil
+				}
+			}
+		}
+		return nil, "none (ungrouped)", nil
+	}
+	gid, err := resolveGroup(client, machineID, flag)
+	if err != nil {
+		return nil, "", err
+	}
+	if gid == zeroUUID {
+		return &gid, "none (ungrouped)", nil
+	}
+	return &gid, podGroupName(client, machineID, &gid), nil
+}

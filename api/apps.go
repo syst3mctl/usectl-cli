@@ -99,6 +99,9 @@ type CreateProjectAppRequest struct {
 	MetricsEnabled bool   `json:"metrics_enabled,omitempty"`
 	MetricsPort    *int   `json:"metrics_port,omitempty"`
 	MetricsPath    string `json:"metrics_path,omitempty"`
+	// GroupID (mig 055): nil lets the API pick the machine's default group
+	// ("master"); the all-zero UUID means explicitly ungrouped.
+	GroupID *string `json:"group_id,omitempty"`
 }
 
 type UpdateProjectAppRequest struct {
