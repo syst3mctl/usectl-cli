@@ -85,6 +85,16 @@ func (c *Client) ApproveIncidentAction(projectID, incidentID, actionID string) (
 	return &a, nil
 }
 
+// ResolveIncident closes an incident by hand; actions still awaiting a
+// decision expire, and the same firing alert will not reopen it.
+func (c *Client) ResolveIncident(projectID, incidentID string) (*Incident, error) {
+	var in Incident
+	if err := c.Post(fmt.Sprintf("/api/projects/%s/incidents/%s/resolve", projectID, incidentID), nil, &in); err != nil {
+		return nil, err
+	}
+	return &in, nil
+}
+
 func (c *Client) RejectIncidentAction(projectID, incidentID, actionID string) (*IncidentAction, error) {
 	var a IncidentAction
 	if err := c.Post(fmt.Sprintf("/api/projects/%s/incidents/%s/actions/%s/reject", projectID, incidentID, actionID), nil, &a); err != nil {

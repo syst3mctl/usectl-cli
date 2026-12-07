@@ -137,6 +137,34 @@ func printIncident(in *api.Incident) {
 	}
 }
 
+var incidentsResolveCmd = &cobra.Command{
+	Use:   "resolve [machine] <incident-id>",
+	Short: "Mark an incident as handled (proposed actions will not run)",
+	Long: `Resolve an incident by hand. Actions still awaiting approval expire —
+nothing is changed on the machine — and repeat notifications of the same
+firing alert will not reopen it. If the problem stops and later fires again,
+that becomes a new incident.`,
+	Args: cobra.RangeArgs(1, 2),
+	RunE: func(cmd *cobra.Command, args []string) error {
+		client, err := api.NewClient(apiURL)
+		if err != nil {
+			return err
+		}
+		if args, err = resolveFirstArg(client, args); err != nil {
+			return err
+		}
+		in, err := client.ResolveIncident(args[0], args[1])
+		if err != nil {
+			return err
+		}
+		if jsonOutput {
+			return output.JSON(in)
+		}
+		fmt.Printf("✓ Resolved: %s\n", firstNonEmptyStr(in.Headline, in.AlertName))
+		return nil
+	},
+}
+
 func incidentActionCmd(verb string) *cobra.Command {
 	short := "Approve and execute a proposed action (runs as you)"
 	if verb == "reject" {
@@ -237,5 +265,5 @@ func init() {
 	incidentsPolicyCmd.Flags().Float64("min-confidence", 0.8, "minimum confidence for auto actions (0.5-1)")
 	incidentsPolicyCmd.Flags().Int("max-per-day", 3, "auto actions per pod per day")
 	incidentsPolicyCmd.Flags().Int("cooldown", 120, "minutes between auto actions on one pod")
-	incidentsCmd.AddCommand(incidentsListCmd, incidentsGetCmd, incidentActionCmd("approve"), incidentActionCmd("reject"), incidentsPolicyCmd)
+	incidentsCmd.AddCommand(incidentsListCmd, incidentsGetCmd, incidentActionCmd("approve"), incidentActionCmd("reject"), incidentsResolveCmd, incidentsPolicyCmd)
 }
