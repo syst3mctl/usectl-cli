@@ -370,7 +370,7 @@ rest:
 	case sched == "":
 		fmt.Printf("    %-28s disabled\n", "automated backups")
 	default:
-		fmt.Printf("    %-28s %s  (retention %dd)\n", "automated backups", sched, retentionForSchedule(sched))
+		fmt.Printf("    %-28s %s  (keeps the newest 3)\n", "automated backups", sched)
 	}
 
 	// Anything the platform added that this renderer does not know about is
@@ -415,15 +415,6 @@ func sizeSummary(sz map[string]any) string {
 func numField(m map[string]any, k string) (float64, bool) {
 	v, ok := m[k].(float64)
 	return v, ok
-}
-
-// retentionForSchedule mirrors deployer.retentionForSchedule: anything firing
-// multiple times a day keeps 7 days, everything else 30.
-func retentionForSchedule(schedule string) int {
-	if f := strings.Fields(schedule); len(f) >= 2 && f[1] == "*" {
-		return 7
-	}
-	return 30
 }
 
 func init() {
