@@ -28,11 +28,20 @@ var (
 var aiCmd = &cobra.Command{
 	Use:   "ai",
 	Short: "usectl AI addon: token usage and monthly budget",
+	Long: `The AI addon gives a machine AI_BASE_URL and AI_API_KEY: one
+OpenAI-compatible endpoint for chat (/chat/completions), embeddings
+(/embeddings, model bge-m3) and reranking (/rerank, model bge-reranker-v2-m3).
+All three are metered in tokens and count against the same monthly budget.
+
+  curl -H "Authorization: Bearer $AI_API_KEY" -H "Content-Type: application/json" \
+    $AI_BASE_URL/rerank -d '{"query":"price","documents":["Price on request","Office in Tbilisi"]}'
+
+Rerank takes at most 32 documents of 4,000 characters each per request.`,
 }
 
 var aiUsageCmd = &cobra.Command{
 	Use:   "usage [machine]",
-	Short: "Token usage for the last 30 days, per day and model",
+	Short: "Token usage for the last 30 days, per day and model (chat, embeddings, rerank)",
 	Args:  cobra.RangeArgs(0, 1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		client, err := api.NewClient(apiURL)
